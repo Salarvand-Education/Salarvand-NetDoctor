@@ -1,0 +1,59 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - run: go test ./...
+      - run: go vet ./...
+      - name: Build static Linux archives
+        env:
+          CGO_ENABLED: "0"
+          GOOS: linux
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          mkdir -p dist/package
+          cp README.md LICENSE CHANGELOG.md dist/package/
+          for arch in amd64 arm64 arm; do
+            export GOARCH="$arch"
+            if [[ "$arch" == "arm" ]]; then
+              export GOARM=7
+            else
+              unset GOARM
+            fi
+            go build -trimpath \
+              -ldflags "-s -w -X github.com/Salarvand-Education/Salarvand-NetDoctor/internal/cli.Version=${version}" \
+              -o dist/package/netdoctor ./cmd/netdoctor
+            tar -C dist/package -czf "dist/netdoctor_${version}_linux_${arch}.tar.gz" \
+              netdoctor README.md LICENSE CHANGELOG.md
+            rm -f dist/package/netdoctor
+          done
+          rm -rf dist/package
+          (
+            cd dist
+            sha256sum ./*.tar.gz > checksums.txt
+          )
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/*.tar.gz dist/checksums.txt \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Salarvand NetDoctor $GITHUB_REF_NAME" \
+            --generate-notes \
+            --verify-tag

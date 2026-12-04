@@ -1,0 +1,31 @@
+name: Feature request
+description: Suggest a diagnostic, fix, or integration
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What server/VPN problem should this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe the read-only check first. If a fix is needed, explain its safety and rollback behavior.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - SSH and firewall
+        - DNS, IPv6 and MTU
+        - BBR and performance
+        - Marzban, x-ui, Hiddify
+        - WireGuard and OpenVPN
+        - Docker
+        - Reporting and localization
+        - Other
