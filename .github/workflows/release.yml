@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-          cache: true
+          cache: false
       - run: go test ./...
       - run: go vet ./...
       - name: Build static Linux archives
@@ -45,7 +45,8 @@ jobs:
           rm -rf dist/package
           (
             cd dist
-            sha256sum ./*.tar.gz > checksums.txt
+            sha256sum netdoctor_*.tar.gz > checksums.txt
+            sha256sum -c checksums.txt
           )
       - name: Publish GitHub release
         env:
